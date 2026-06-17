@@ -1,6 +1,6 @@
 'use client'
 import { Canvas, useFrame } from '@react-three/fiber'
-import { Environment, RoundedBox, Float } from '@react-three/drei'
+import { Environment, RoundedBox, Float, Text } from '@react-three/drei'
 import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing'
 import { useRef, useEffect, useState, useMemo, Suspense } from 'react'
 import * as THREE from 'three'
@@ -1183,177 +1183,144 @@ function makeBoardTexture({ chapter, label, color, headingTop, headingBottom, bo
 }
 
 /* ================================================================
-   ZONE BLACKBOARD — physical screen with canvas texture
-   Uses useEffect + direct material ref for reliable texture rendering
+   ZONE BLACKBOARD — uses drei's <Text> for 100% reliable text rendering
+   Board fits within office: ceiling=4.2, floor=0, desks~0.7-2.1
+   Board center at Y=2.3 → top=4.0 (below ceiling), bottom=0.6 (above floor)
    ================================================================ */
 function ZoneBlackboard({ position, rotationY = 0, color, chapter, label, headingTop, headingBottom, body, items }) {
-  const boardMeshRef = useRef()
-
-  useEffect(() => {
-    if (!boardMeshRef.current) return
-
-    const W = 1800, H = 1200
-    const cv = document.createElement('canvas')
-    cv.width = W; cv.height = H
-    const cx = cv.getContext('2d')
-
-    // ── Background ──
-    cx.fillStyle = '#040b04'
-    cx.fillRect(0, 0, W, H)
-
-    // Vignette
-    const grd = cx.createRadialGradient(W/2, H/2, H*0.22, W/2, H/2, H*0.72)
-    grd.addColorStop(0, 'rgba(0,0,0,0)')
-    grd.addColorStop(1, 'rgba(0,0,0,0.5)')
-    cx.fillStyle = grd; cx.fillRect(0, 0, W, H)
-
-    // ── Chapter label ──
-    cx.font = 'bold 30px Arial, sans-serif'
-    cx.fillStyle = color; cx.textAlign = 'center'
-    cx.fillText(`${chapter}  ·  ${label}`, W/2, 78)
-
-    // Rule
-    cx.strokeStyle = color + '45'; cx.lineWidth = 2
-    cx.beginPath(); cx.moveTo(W/2-130, 102); cx.lineTo(W/2+130, 102); cx.stroke()
-
-    // ── Heading top (ghost) ──
-    cx.font = 'bold 88px Impact, Arial Black, sans-serif'
-    cx.fillStyle = 'rgba(255,255,255,0.16)'
-    cx.fillText(headingTop.toUpperCase(), W/2, 240)
-
-    // ── Heading bottom (bright) ──
-    const hLen = headingBottom.length
-    const hSz  = hLen > 24 ? 72 : hLen > 18 ? 86 : 100
-    cx.font = `bold ${hSz}px Impact, Arial Black, sans-serif`
-    cx.fillStyle = '#ffffff'
-    cx.fillText(headingBottom.toUpperCase(), W/2, 368)
-
-    // Color bar
-    cx.fillStyle = color; cx.fillRect(W/2 - 200, 400, 400, 5)
-
-    // ── Body text (word wrap) ──
-    cx.font = '34px Arial, sans-serif'; cx.fillStyle = 'rgba(255,255,255,0.48)'
-    let words = body.split(' '), line = '', by = 466
-    for (let i = 0; i < words.length; i++) {
-      const test = line + words[i] + ' '
-      if (cx.measureText(test).width > 1420 && i > 0) {
-        cx.fillText(line.trim(), W/2, by); line = words[i] + ' '; by += 48
-        if (by > 562) break
-      } else line = test
-    }
-    if (by <= 562) cx.fillText(line.trim(), W/2, by)
-
-    // ── Feature items 2-col ──
-    cx.font = 'bold 28px Arial, sans-serif'
-    const mid = Math.ceil(items.length / 2)
-    items.forEach((item, i) => {
-      const col = i < mid ? 0 : 1
-      const row = i < mid ? i : i - mid
-      cx.fillStyle = color + 'cc'; cx.textAlign = 'left'
-      cx.fillText('›  ' + item, col === 0 ? 130 : W/2 + 60, 628 + row * 60)
-    })
-
-    // Apply texture directly — guaranteed to work
-    const tex = new THREE.CanvasTexture(cv)
-    tex.minFilter = THREE.LinearFilter
-    tex.generateMipmaps = false
-    boardMeshRef.current.material.map = tex
-    boardMeshRef.current.material.needsUpdate = true
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  const featureText = items.map(it => `›  ${it}`).join('\n')
+  // Truncate body to ~80 chars to fit
+  const shortBody = body.length > 90 ? body.substring(0, 87) + '...' : body
 
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
-      {/* Wooden/metal frame */}
-      <RoundedBox args={[6.6, 4.6, 0.15]} radius={0.06}>
+      {/* Wooden frame — fits under ceiling (total height 3.5, center Y=0) */}
+      <RoundedBox args={[5.4, 3.5, 0.14]} radius={0.05}>
         <meshStandardMaterial color="#2b1603" roughness={0.88} metalness={0.06} />
       </RoundedBox>
-      {/* Dark board surface — texture applied via ref in useEffect */}
-      <mesh ref={boardMeshRef} position={[0, 0, 0.082]}>
-        <planeGeometry args={[6.2, 4.3]} />
-        <meshBasicMaterial color="#040b04" />
+
+      {/* Dark board surface */}
+      <mesh position={[0, 0, 0.078]}>
+        <planeGeometry args={[5.1, 3.2]} />
+        <meshStandardMaterial color="#040c04" roughness={0.92} metalness={0} />
       </mesh>
-      {/* Zone accent top stripe */}
-      <mesh position={[0, 2.08, 0.085]}>
-        <planeGeometry args={[6.2, 0.07]} />
+
+      {/* Zone color top stripe */}
+      <mesh position={[0, 1.53, 0.082]}>
+        <planeGeometry args={[5.1, 0.065]} />
         <meshBasicMaterial color={color} toneMapped={false} />
       </mesh>
-      {/* Soft glow toward viewer */}
+
+      {/* ── TEXT via drei <Text> ── reliable, works with rotations ── */}
+
+      {/* Chapter label */}
+      <Text
+        position={[0, 1.28, 0.12]}
+        fontSize={0.14}
+        color={color}
+        anchorX="center"
+        anchorY="middle"
+        letterSpacing={0.06}
+      >
+        {`${chapter}  ·  ${label}`}
+      </Text>
+
+      {/* Heading top (dim ghost) */}
+      <Text
+        position={[0, 0.82, 0.12]}
+        fontSize={0.33}
+        color="#2e2e2e"
+        anchorX="center"
+        anchorY="middle"
+        maxWidth={4.8}
+        textAlign="center"
+      >
+        {headingTop.toUpperCase()}
+      </Text>
+
+      {/* Heading bottom (bright) */}
+      <Text
+        position={[0, 0.36, 0.12]}
+        fontSize={0.40}
+        color="#ffffff"
+        anchorX="center"
+        anchorY="middle"
+        maxWidth={4.8}
+        textAlign="center"
+      >
+        {headingBottom.toUpperCase()}
+      </Text>
+
+      {/* Color divider bar */}
+      <mesh position={[0, 0.04, 0.085]}>
+        <planeGeometry args={[2.8, 0.018]} />
+        <meshBasicMaterial color={color} transparent opacity={0.8} toneMapped={false} />
+      </mesh>
+
+      {/* Body */}
+      <Text
+        position={[0, -0.32, 0.12]}
+        fontSize={0.155}
+        color="#7a7a7a"
+        anchorX="center"
+        anchorY="middle"
+        maxWidth={4.7}
+        textAlign="center"
+        lineHeight={1.35}
+      >
+        {shortBody}
+      </Text>
+
+      {/* Feature items */}
+      <Text
+        position={[0, -1.0, 0.12]}
+        fontSize={0.135}
+        color={color}
+        anchorX="center"
+        anchorY="top"
+        maxWidth={4.7}
+        textAlign="left"
+        lineHeight={1.55}
+      >
+        {featureText}
+      </Text>
+
+      {/* Zone glow */}
       <pointLight position={[0, 0, 2.5]} intensity={0.55} color={color} distance={10} decay={2} />
     </group>
   )
 }
 
 /* ================================================================
-   ALL ZONE BOARDS — elevated above furniture (Y=3.0), facing corridor
+   ALL ZONE BOARDS
+   Board center at Y=2.3 → top=4.05 (below ceiling 4.2), bottom=0.55 (above floor)
+   Boards on OUTER SIDE of each zone, clear of furniture
    ================================================================ */
 function AllZoneBoards() {
   return (
     <>
-      {/* DevLab board — right side, faces -X. Raised above desk level */}
-      <ZoneBlackboard
-        position={[13, 3.0, -54]} rotationY={Math.PI / 2}
-        chapter="NODE 01" label="BUILD" color="#3b82f6"
-        headingTop="First we" headingBottom="Build the foundation."
-        body="Solid digital infrastructure — websites, portals, SaaS platforms — your entire business stack will stand on."
-        items={['HIGH-PERFORMANCE WEBSITES','CUSTOMER PORTALS','SAAS PLATFORMS','MOBILE APPLICATIONS','BUSINESS APPLICATIONS']}
-      />
-      {/* AutomationCenter board — left side, faces +X */}
-      <ZoneBlackboard
-        position={[-13, 3.0, -97]} rotationY={-Math.PI / 2}
-        chapter="NODE 02" label="AUTOMATE" color="#f59e0b"
-        headingTop="Then we" headingBottom="Automate the flows."
-        body="Intelligent automation eliminates manual tasks, connects systems, and lets digital workers handle the rest."
-        items={['AI AGENTS','VOICE AI WORKERS','WORKFLOW AUTOMATION','KNOWLEDGE ASSISTANTS','DIGITAL EMPLOYEES']}
-      />
-      {/* CloudRoom board — right side */}
-      <ZoneBlackboard
-        position={[13, 3.0, -144]} rotationY={Math.PI / 2}
-        chapter="NODE 03" label="SCALE" color="#60a5fa"
-        headingTop="Then we" headingBottom="Scale without limits."
-        body="Resilient cloud infrastructure scales capacity and operations without proportionally scaling complexity or overhead."
-        items={['CUSTOMER ACQUISITION','OPERATIONAL INTELLIGENCE','STANDARDISED OPERATIONS','DECISION SUPPORT','ACCELERATED GROWTH']}
-      />
-      {/* NetworkOps board — left side */}
-      <ZoneBlackboard
-        position={[-13, 3.0, -193]} rotationY={-Math.PI / 2}
-        chapter="NODE 04" label="SYSTEMS" color="#14b8a6"
-        headingTop="Every business runs on" headingBottom="Five core systems."
-        body="Five interconnected systems — when properly connected, growth accelerates. When siloed, friction multiplies."
-        items={['CUSTOMER GROWTH','CUSTOMER EXPERIENCE','BUSINESS OPERATIONS','WORKFORCE PRODUCTIVITY','OPERATIONAL INTELLIGENCE']}
-      />
-      {/* AICenter board — right side */}
-      <ZoneBlackboard
-        position={[10, 3.0, -237]} rotationY={Math.PI / 2}
-        chapter="NODE 05" label="INTELLIGENCE" color="#22d3ee"
-        headingTop="You can't improve" headingBottom="What you can't see."
-        body="Real-time dashboards, operational analytics, and AI-powered insights transform raw data into confident decisions."
-        items={['EXECUTIVE DASHBOARDS','OPERATIONAL ANALYTICS','AI-POWERED INSIGHTS','MULTI-LOCATION VISIBILITY','DECISION SUPPORT']}
-      />
-      {/* InnovationHub board — center back wall, faces camera */}
-      <ZoneBlackboard
-        position={[0, 3.0, -278]} rotationY={0}
-        chapter="DESTINATION" label="FUTURE" color="#fbbf24"
-        headingTop="The future belongs to" headingBottom="Smarter businesses."
-        body="The question isn't whether AI will reshape your industry — it's whether you'll architect the change."
-        items={['DIGITAL TRANSFORMATION','AI-FIRST OPERATIONS','INTELLIGENT AUTOMATION','DATA-DRIVEN GROWTH']}
-      />
+      <ZoneBlackboard position={[14, 2.3, -54]}  rotationY={Math.PI/2}   color="#3b82f6" chapter="NODE 01" label="BUILD"        headingTop="First we"            headingBottom="Build the foundation."  body="High-performance digital infrastructure — websites, portals, SaaS platforms — the foundation your entire business stack stands on."   items={['HIGH-PERFORMANCE WEBSITES','CUSTOMER PORTALS','SAAS PLATFORMS','MOBILE APPLICATIONS','BUSINESS APPLICATIONS']} />
+      <ZoneBlackboard position={[-14,2.3, -97]}  rotationY={-Math.PI/2}  color="#f59e0b" chapter="NODE 02" label="AUTOMATE"     headingTop="Then we"             headingBottom="Automate the flows."    body="Intelligent automation eliminates manual tasks, connects your systems, and lets digital workers handle the repetitive work."           items={['AI AGENTS','VOICE AI WORKERS','WORKFLOW AUTOMATION','KNOWLEDGE ASSISTANTS','DIGITAL EMPLOYEES']} />
+      <ZoneBlackboard position={[14, 2.3,-144]}  rotationY={Math.PI/2}   color="#60a5fa" chapter="NODE 03" label="SCALE"        headingTop="Then we"             headingBottom="Scale without limits."  body="Resilient cloud infrastructure that scales capacity and operations without proportionally scaling complexity or overhead."             items={['CUSTOMER ACQUISITION','OPERATIONAL INTELLIGENCE','STANDARDISED OPERATIONS','DECISION SUPPORT','ACCELERATED GROWTH']} />
+      <ZoneBlackboard position={[-14,2.3,-193]}  rotationY={-Math.PI/2}  color="#14b8a6" chapter="NODE 04" label="SYSTEMS"      headingTop="Every business runs on" headingBottom="Five core systems." body="Five interconnected systems — when properly connected, growth accelerates. When siloed, friction multiplies."                         items={['CUSTOMER GROWTH','CUSTOMER EXPERIENCE','BUSINESS OPERATIONS','WORKFORCE PRODUCTIVITY','OPERATIONAL INTELLIGENCE']} />
+      <ZoneBlackboard position={[10, 2.3,-237]}  rotationY={Math.PI/2}   color="#22d3ee" chapter="NODE 05" label="INTELLIGENCE" headingTop="You can't improve"   headingBottom="What you can't see."  body="Real-time dashboards, analytics, and AI-powered insights transform raw data into confident, clear business decisions."               items={['EXECUTIVE DASHBOARDS','OPERATIONAL ANALYTICS','AI-POWERED INSIGHTS','MULTI-LOCATION VISIBILITY','DECISION SUPPORT']} />
+      <ZoneBlackboard position={[0,  2.3,-278]}  rotationY={0}           color="#fbbf24" chapter="DESTINATION" label="FUTURE"   headingTop="The future belongs to" headingBottom="Smarter businesses." body="The question isn't whether AI will reshape your industry — it's whether you'll architect the change or scramble to react."            items={['DIGITAL TRANSFORMATION','AI-FIRST OPERATIONS','INTELLIGENT AUTOMATION','DATA-DRIVEN GROWTH']} />
     </>
   )
 }
 
 /* ================================================================
-   BOARD CAMERA CONFIGURATIONS — camera zooms to face each board
-   Boards are at Y=3.0. Camera at Y=1.6 looks slightly upward.
-   X positions keep camera in corridor (clear of furniture).
+   BOARD CAMERA CONFIGURATIONS
+   Camera at Y=1.6 looks slightly UP to board center at Y=2.3
+   Camera at corridor side (X=4 for right zones, X=-4 for left)
    ================================================================ */
 const BOARD_CAMS = [
-  { range: [0.14, 0.29], pos: new THREE.Vector3( 4, 1.6,  -54), look: new THREE.Vector3( 13, 3.0,  -54) },
-  { range: [0.31, 0.46], pos: new THREE.Vector3(-4, 1.6,  -97), look: new THREE.Vector3(-13, 3.0,  -97) },
-  { range: [0.48, 0.63], pos: new THREE.Vector3( 4, 1.6, -144), look: new THREE.Vector3( 13, 3.0, -144) },
-  { range: [0.65, 0.79], pos: new THREE.Vector3(-4, 1.6, -193), look: new THREE.Vector3(-13, 3.0, -193) },
-  { range: [0.81, 0.93], pos: new THREE.Vector3( 3, 1.6, -237), look: new THREE.Vector3( 10, 3.0, -237) },
-  { range: [0.93, 1.00], pos: new THREE.Vector3( 0, 1.6, -260), look: new THREE.Vector3(  0, 3.0, -278) },
+  { range: [0.14, 0.29], pos: new THREE.Vector3( 4, 1.6,  -54), look: new THREE.Vector3( 14, 2.3,  -54) },
+  { range: [0.31, 0.46], pos: new THREE.Vector3(-4, 1.6,  -97), look: new THREE.Vector3(-14, 2.3,  -97) },
+  { range: [0.48, 0.63], pos: new THREE.Vector3( 4, 1.6, -144), look: new THREE.Vector3( 14, 2.3, -144) },
+  { range: [0.65, 0.79], pos: new THREE.Vector3(-4, 1.6, -193), look: new THREE.Vector3(-14, 2.3, -193) },
+  { range: [0.81, 0.93], pos: new THREE.Vector3( 3, 1.6, -237), look: new THREE.Vector3( 10, 2.3, -237) },
+  { range: [0.93, 1.00], pos: new THREE.Vector3( 0, 1.6, -260), look: new THREE.Vector3(  0, 2.3, -278) },
 ]
 
 /* ================================================================
