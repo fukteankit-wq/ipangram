@@ -34,7 +34,6 @@ function Scramble({ text, className = '', duration = 1500, delay = 0 }) {
 export default function Hero() {
   return (
     <section id="launch" className="relative min-h-[100svh] flex items-end justify-center px-6 pb-32 pt-32">
-      {/* glass panel for readability */}
       <div className="relative z-10 max-w-4xl text-center pointer-events-none">
         <motion.div
           initial={{ opacity: 0 }}
@@ -42,14 +41,14 @@ export default function Hero() {
           transition={{ duration: 0.8, delay: 1.0 }}
           className="inline-flex items-center gap-3 mb-8 pointer-events-auto"
         >
-          <span className="h-px w-8 bg-cyan-400" />
-          <span className="font-mono text-[10px] tracking-[0.4em] text-cyan-300">MISSION CONTROL / SYSTEM INIT</span>
-          <span className="h-px w-8 bg-cyan-400" />
+          <span className="h-px w-8 bg-sky-400" />
+          <span className="font-mono text-[10px] tracking-[0.4em] text-sky-600">MISSION CONTROL / SYSTEM INIT</span>
+          <span className="h-px w-8 bg-sky-400" />
         </motion.div>
 
         <h1 className="font-display text-[clamp(2.5rem,6.5vw,5.5rem)] font-bold leading-[1.0] tracking-tight uppercase">
-          <span className="block"><Scramble text="WE BUILD" duration={1000} delay={1100} /></span>
-          <span className="block"><Scramble text="INTELLIGENT" duration={1100} delay={1500} /></span>
+          <span className="block text-slate-900"><Scramble text="WE BUILD" duration={1000} delay={1100} /></span>
+          <span className="block text-slate-900"><Scramble text="INTELLIGENT" duration={1100} delay={1500} /></span>
           <span className="block gradient-text"><Scramble text="BUSINESS SYSTEMS" duration={1200} delay={1900} /></span>
         </h1>
 
@@ -57,11 +56,11 @@ export default function Hero() {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 2.8 }}
-          className="mt-10 max-w-2xl mx-auto text-sm md:text-base text-white/65 leading-relaxed"
+          className="mt-10 max-w-2xl mx-auto text-sm md:text-base text-slate-600 leading-relaxed"
         >
-          A journey through five intelligent systems — each a node in your digital ecosystem.
-          Your tech explorer will walk you through the architecture that powers modern businesses.
-          Scroll to begin.
+          Walk through IPangram’s digital office and explore the five intelligent systems that
+          power modern businesses. Each zone reveals a piece of the ecosystem.
+          Scroll to begin your tour.
         </motion.p>
 
         <motion.div
@@ -72,11 +71,10 @@ export default function Hero() {
         >
           <a
             href="#build"
-            data-cursor="hover"
-            className="group inline-flex items-center gap-3 hud-frame px-6 py-3 text-white hover:text-cyan-300"
+            className="group inline-flex items-center gap-3 hud-frame px-6 py-3 text-slate-800 hover:text-sky-600 bg-white/70 backdrop-blur-sm"
           >
-            <ChevronRight className="w-3.5 h-3.5 text-cyan-400" />
-            <span className="font-mono text-[11px] tracking-[0.3em]">ENTER SYSTEM</span>
+            <ChevronRight className="w-3.5 h-3.5 text-sky-500" />
+            <span className="font-mono text-[11px] tracking-[0.3em]">START OFFICE TOUR</span>
           </a>
         </motion.div>
       </div>
