@@ -1111,26 +1111,231 @@ function InnovationHub() {
 }
 
 /* ================================================================
-   CHASE CAMERA — smooth eye-level follow
+   CANVAS TEXTURE for blackboard content
+   ================================================================ */
+function makeBoardTexture({ chapter, label, color, headingTop, headingBottom, body, items }) {
+  const W = 1800, H = 1100
+  const cv = document.createElement('canvas')
+  cv.width = W; cv.height = H
+  const cx = cv.getContext('2d')
+
+  // Blackboard background
+  cx.fillStyle = '#050c05'
+  cx.fillRect(0, 0, W, H)
+
+  // Edge vignette
+  const grd = cx.createRadialGradient(W/2, H/2, H*0.28, W/2, H/2, H*0.75)
+  grd.addColorStop(0, 'rgba(0,0,0,0)')
+  grd.addColorStop(1, 'rgba(0,0,0,0.50)')
+  cx.fillStyle = grd; cx.fillRect(0, 0, W, H)
+
+  // Chapter label
+  cx.font = 'bold 28px Arial, sans-serif'
+  cx.fillStyle = color
+  cx.textAlign = 'center'
+  cx.fillText(`${chapter}  ·  ${label}`, W/2, 72)
+
+  // Divider
+  cx.strokeStyle = color + '50'; cx.lineWidth = 2
+  cx.beginPath(); cx.moveTo(W/2 - 150, 96); cx.lineTo(W/2 + 150, 96); cx.stroke()
+
+  // Heading top (dim)
+  cx.font = 'bold 90px Impact, Arial Black, sans-serif'
+  cx.fillStyle = 'rgba(255,255,255,0.18)'
+  cx.fillText(headingTop.toUpperCase(), W/2, 235)
+
+  // Heading bottom (bright)
+  const hLen = headingBottom.length
+  const hSz  = hLen > 22 ? 78 : hLen > 16 ? 92 : 108
+  cx.font = `bold ${hSz}px Impact, Arial Black, sans-serif`
+  cx.fillStyle = '#ffffff'
+  cx.fillText(headingBottom.toUpperCase(), W/2, 360)
+
+  // Color bar
+  cx.fillStyle = color; cx.fillRect(W/2 - 180, 392, 360, 4)
+
+  // Body (word-wrap, max 2 lines)
+  cx.font = '33px Arial, sans-serif'; cx.fillStyle = 'rgba(255,255,255,0.46)'
+  let words = body.split(' '), line = '', by = 458
+  for (let i = 0; i < words.length; i++) {
+    const test = line + words[i] + ' '
+    if (cx.measureText(test).width > 1380 && i > 0) {
+      cx.fillText(line.trim(), W/2, by); line = words[i] + ' '; by += 46
+      if (by > 540) break
+    } else { line = test }
+  }
+  if (by <= 540) cx.fillText(line.trim(), W/2, by)
+
+  // Feature items — 2 columns
+  cx.font = 'bold 27px Arial, sans-serif'
+  const mid = Math.ceil(items.length / 2)
+  items.forEach((item, i) => {
+    const col = i < mid ? 0 : 1
+    const row = i < mid ? i : i - mid
+    cx.fillStyle = color + 'cc'; cx.textAlign = 'left'
+    cx.fillText('›  ' + item, col === 0 ? 130 : W/2 + 55, 610 + row * 58)
+  })
+
+  const tex = new THREE.CanvasTexture(cv)
+  tex.minFilter = THREE.LinearFilter
+  tex.generateMipmaps = false
+  return tex
+}
+
+/* ================================================================
+   ZONE BLACKBOARD — physical screen in the 3D office
+   Content drawn on canvas, camera zooms to show it
+   ================================================================ */
+function ZoneBlackboard({ position, rotationY = 0, color, ...rest }) {
+  const texture = useMemo(() => {
+    if (typeof window === 'undefined') return null
+    return makeBoardTexture({ color, ...rest })
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  return (
+    <group position={position} rotation={[0, rotationY, 0]}>
+      {/* Wooden frame */}
+      <RoundedBox args={[7.5, 4.9, 0.16]} radius={0.06}>
+        <meshStandardMaterial color="#2b1603" roughness={0.88} metalness={0.06} />
+      </RoundedBox>
+      {/* Board surface with canvas texture */}
+      <mesh position={[0, 0, 0.085]}>
+        <planeGeometry args={[7.0, 4.5]} />
+        {texture
+          ? <meshBasicMaterial map={texture} />
+          : <meshStandardMaterial color="#060e06" roughness={0.9} />}
+      </mesh>
+      {/* Accent top stripe */}
+      <mesh position={[0, 2.34, 0.09]}>
+        <planeGeometry args={[7.0, 0.07]} />
+        <meshBasicMaterial color={color} toneMapped={false} />
+      </mesh>
+      {/* Glow toward viewer */}
+      <pointLight position={[0, 0, 3]} intensity={0.6} color={color} distance={10} decay={2} />
+    </group>
+  )
+}
+
+/* ================================================================
+   ALL ZONE BOARDS — placed facing the corridor in each zone
+   ================================================================ */
+function AllZoneBoards() {
+  return (
+    <>
+      {/* DevLab board — right side, faces -X toward corridor */}
+      <ZoneBlackboard
+        position={[12.5, 2.0, -54]} rotationY={Math.PI / 2}
+        chapter="NODE 01" label="BUILD" color="#3b82f6"
+        headingTop="First we" headingBottom="Build the foundation."
+        body="Solid digital infrastructure — websites, portals, SaaS platforms — your entire business stack will stand on."
+        items={['HIGH-PERFORMANCE WEBSITES','CUSTOMER PORTALS','SAAS PLATFORMS','MOBILE APPLICATIONS','BUSINESS APPLICATIONS']}
+      />
+      {/* AutomationCenter board — left side, faces +X toward corridor */}
+      <ZoneBlackboard
+        position={[-12.5, 2.0, -97]} rotationY={-Math.PI / 2}
+        chapter="NODE 02" label="AUTOMATE" color="#f59e0b"
+        headingTop="Then we" headingBottom="Automate the flows."
+        body="Intelligent automation eliminates manual tasks, connects your systems, and lets digital workers handle the rest."
+        items={['AI AGENTS','VOICE AI WORKERS','WORKFLOW AUTOMATION','KNOWLEDGE ASSISTANTS','DIGITAL EMPLOYEES']}
+      />
+      {/* CloudRoom board — right side */}
+      <ZoneBlackboard
+        position={[12.5, 2.0, -144]} rotationY={Math.PI / 2}
+        chapter="NODE 03" label="SCALE" color="#60a5fa"
+        headingTop="Then we" headingBottom="Scale without limits."
+        body="Resilient cloud infrastructure scales capacity and operations without proportionally scaling complexity or overhead."
+        items={['CUSTOMER ACQUISITION','OPERATIONAL INTELLIGENCE','STANDARDISED OPERATIONS','DECISION SUPPORT','ACCELERATED GROWTH']}
+      />
+      {/* NetworkOps board — left side */}
+      <ZoneBlackboard
+        position={[-12.5, 2.0, -193]} rotationY={-Math.PI / 2}
+        chapter="NODE 04" label="SYSTEMS" color="#14b8a6"
+        headingTop="Every business runs on" headingBottom="Five core systems."
+        body="Five interconnected business systems — when properly connected, growth accelerates. When siloed, friction multiplies."
+        items={['CUSTOMER GROWTH','CUSTOMER EXPERIENCE','BUSINESS OPERATIONS','WORKFORCE PRODUCTIVITY','OPERATIONAL INTELLIGENCE']}
+      />
+      {/* AICenter board — right side */}
+      <ZoneBlackboard
+        position={[9.5, 2.0, -237]} rotationY={Math.PI / 2}
+        chapter="NODE 05" label="INTELLIGENCE" color="#22d3ee"
+        headingTop="You can't improve" headingBottom="What you can't see."
+        body="Real-time dashboards, operational analytics, and AI-powered insights transform raw data into confident decisions."
+        items={['EXECUTIVE DASHBOARDS','OPERATIONAL ANALYTICS','AI-POWERED INSIGHTS','MULTI-LOCATION VISIBILITY','DECISION SUPPORT']}
+      />
+      {/* InnovationHub board — center, faces +Z (toward incoming camera) */}
+      <ZoneBlackboard
+        position={[0, 2.5, -274]} rotationY={0}
+        chapter="DESTINATION" label="FUTURE" color="#fbbf24"
+        headingTop="The future belongs to" headingBottom="Smarter businesses."
+        body="The question isn't whether AI will reshape your industry — it's whether you'll architect the change."
+        items={['DIGITAL TRANSFORMATION','AI-FIRST OPERATIONS','INTELLIGENT AUTOMATION','DATA-DRIVEN GROWTH']}
+      />
+    </>
+  )
+}
+
+/* ================================================================
+   BOARD CAMERA CONFIGURATIONS
+   Camera positions + look-at targets for each zone's blackboard
+   Scroll ranges: approximate progress values when each zone section
+   is centred in the viewport (7 sections × ~100svh)
+   ================================================================ */
+const BOARD_CAMS = [
+  { range: [0.14, 0.29], pos: new THREE.Vector3( 4, 1.8,  -52), look: new THREE.Vector3(12.5, 2.0,  -54) },
+  { range: [0.31, 0.46], pos: new THREE.Vector3(-4, 1.8,  -95), look: new THREE.Vector3(-12.5,2.0,  -97) },
+  { range: [0.48, 0.63], pos: new THREE.Vector3( 4, 1.8, -142), look: new THREE.Vector3(12.5, 2.0, -144) },
+  { range: [0.65, 0.79], pos: new THREE.Vector3(-4, 1.8, -191), look: new THREE.Vector3(-12.5,2.0, -193) },
+  { range: [0.81, 0.93], pos: new THREE.Vector3( 3, 1.8, -235), look: new THREE.Vector3( 9.5, 2.0, -237) },
+  { range: [0.93, 1.00], pos: new THREE.Vector3( 0, 1.8, -260), look: new THREE.Vector3( 0,   2.5, -274) },
+]
+
+/* ================================================================
+   CHASE CAMERA — follows character, zooms to blackboards
    ================================================================ */
 function ChaseCamera({ progress }) {
-  const tmpPos     = useMemo(() => new THREE.Vector3(), [])
-  const tmpTangent = useMemo(() => new THREE.Vector3(), [])
-  const tmpCamPos  = useMemo(() => new THREE.Vector3(), [])
-  const tmpLook    = useMemo(() => new THREE.Vector3(), [])
+  const tmpPos    = useMemo(() => new THREE.Vector3(), [])
+  const tmpTan    = useMemo(() => new THREE.Vector3(), [])
+  const normalPos = useMemo(() => new THREE.Vector3(), [])
+  const normalLk  = useMemo(() => new THREE.Vector3(), [])
+  const blendPos  = useMemo(() => new THREE.Vector3(), [])
+  const blendLk   = useMemo(() => new THREE.Vector3(), [])
 
   useFrame((state) => {
     const p = progress.current
     const t = state.clock.elapsedTime
+
+    // ── Normal follow camera ──
     CURVE.getPointAt(clamp(p, 0, 1), tmpPos)
-    CURVE.getTangentAt(clamp(p, 0.0001, 0.9999), tmpTangent)
-    const back  = tmpTangent.clone().multiplyScalar(-4.8)
-    const sway  = Math.sin(t * 0.22 + p * 12) * 0.16
-    const side  = new THREE.Vector3(-tmpTangent.z, 0, tmpTangent.x).normalize()
-    tmpCamPos.copy(tmpPos).add(back).addScaledVector(new THREE.Vector3(0,1,0), 1.62).addScaledVector(side, sway)
-    state.camera.position.lerp(tmpCamPos, 0.09)
-    tmpLook.copy(tmpPos).add(tmpTangent.clone().multiplyScalar(7.5)).add(new THREE.Vector3(0, 0.85, 0))
-    state.camera.lookAt(tmpLook)
+    CURVE.getTangentAt(clamp(p, 0.0001, 0.9999), tmpTan)
+    const back = tmpTan.clone().multiplyScalar(-4.8)
+    const sway = Math.sin(t * 0.22 + p * 12) * 0.16
+    const side = new THREE.Vector3(-tmpTan.z, 0, tmpTan.x).normalize()
+    normalPos.copy(tmpPos).add(back).addScaledVector(new THREE.Vector3(0,1,0), 1.62).addScaledVector(side, sway)
+    normalLk.copy(tmpPos).add(tmpTan.clone().multiplyScalar(7.5)).add(new THREE.Vector3(0, 0.85, 0))
+
+    // ── Check if we're in a board zoom range ──
+    let zoom = 0, bc = null
+    for (const b of BOARD_CAMS) {
+      if (p >= b.range[0] && p <= b.range[1]) {
+        const n = (p - b.range[0]) / (b.range[1] - b.range[0]) // 0→1
+        zoom = Math.sin(n * Math.PI)   // smooth 0 → 1 → 0
+        bc = b
+        break
+      }
+    }
+
+    if (bc && zoom > 0.01) {
+      // Blend toward board camera
+      blendPos.copy(normalPos).lerp(bc.pos, zoom)
+      blendLk.copy(normalLk).lerp(bc.look, zoom)
+    } else {
+      blendPos.copy(normalPos)
+      blendLk.copy(normalLk)
+    }
+
+    state.camera.position.lerp(blendPos, 0.08)
+    state.camera.lookAt(blendLk)
   })
   return null
 }
@@ -1240,6 +1445,9 @@ export default function Scene3D() {
           <NetworkOpsCenter />
           <AIAnalyticsCenter />
           <InnovationHub />
+
+          {/* Zone blackboards — camera zooms to these when in range */}
+          <AllZoneBoards />
 
           <OfficeDust count={isMobile ? 160 : 450} />
         </Suspense>
