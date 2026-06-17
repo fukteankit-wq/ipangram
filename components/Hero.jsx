@@ -1,30 +1,29 @@
 'use client'
 import { motion } from 'framer-motion'
-import { ChevronRight, ChevronDown } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
-/* Text scramble (loads random chars then resolves) */
+/* Text scramble effect */
 function Scramble({ text, className = '', duration = 1500, delay = 0 }) {
   const [out, setOut] = useState('')
   useEffect(() => {
     const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
     let id
-    const target = text
     const startAt = performance.now() + delay
     function tick(now) {
       if (now < startAt) { id = requestAnimationFrame(tick); return }
       const elapsed = now - startAt
       const t = Math.min(1, elapsed / duration)
-      const resolveUpTo = Math.floor(t * target.length)
+      const resolveUpTo = Math.floor(t * text.length)
       let s = ''
-      for (let i = 0; i < target.length; i++) {
-        if (i < resolveUpTo) s += target[i]
-        else if (target[i] === ' ') s += ' '
+      for (let i = 0; i < text.length; i++) {
+        if (i < resolveUpTo) s += text[i]
+        else if (text[i] === ' ') s += ' '
         else s += chars[Math.floor(Math.random() * chars.length)]
       }
       setOut(s)
       if (t < 1) id = requestAnimationFrame(tick)
-      else setOut(target)
+      else setOut(text)
     }
     id = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(id)
@@ -35,6 +34,7 @@ function Scramble({ text, className = '', duration = 1500, delay = 0 }) {
 export default function Hero() {
   return (
     <section id="launch" className="relative min-h-[100svh] flex items-end justify-center px-6 pb-32 pt-32">
+      {/* glass panel for readability */}
       <div className="relative z-10 max-w-4xl text-center pointer-events-none">
         <motion.div
           initial={{ opacity: 0 }}
@@ -43,7 +43,7 @@ export default function Hero() {
           className="inline-flex items-center gap-3 mb-8 pointer-events-auto"
         >
           <span className="h-px w-8 bg-cyan-400" />
-          <span className="font-mono text-[10px] tracking-[0.4em] text-cyan-300">MISSION 01 / LAUNCH</span>
+          <span className="font-mono text-[10px] tracking-[0.4em] text-cyan-300">MISSION CONTROL / SYSTEM INIT</span>
           <span className="h-px w-8 bg-cyan-400" />
         </motion.div>
 
@@ -59,8 +59,9 @@ export default function Hero() {
           transition={{ duration: 0.8, delay: 2.8 }}
           className="mt-10 max-w-2xl mx-auto text-sm md:text-base text-white/65 leading-relaxed"
         >
-          A journey through five planets. Each one a system. Each system a step toward an intelligent,
-          scalable business. Scroll to initiate launch.
+          A journey through five intelligent systems — each a node in your digital ecosystem.
+          Your tech explorer will walk you through the architecture that powers modern businesses.
+          Scroll to begin.
         </motion.p>
 
         <motion.div
@@ -75,7 +76,7 @@ export default function Hero() {
             className="group inline-flex items-center gap-3 hud-frame px-6 py-3 text-white hover:text-cyan-300"
           >
             <ChevronRight className="w-3.5 h-3.5 text-cyan-400" />
-            <span className="font-mono text-[11px] tracking-[0.3em]">INITIATE LAUNCH</span>
+            <span className="font-mono text-[11px] tracking-[0.3em]">ENTER SYSTEM</span>
           </a>
         </motion.div>
       </div>
