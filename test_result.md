@@ -102,7 +102,7 @@
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
 
-user_problem_statement: "Redesign IPangram 3D scrolling website - replace rocket with walking person, replace space planets with IT ecosystem 3D objects, keep space aesthetic, improve content readability. Walking person navigates through digital space with IT ecosystem objects: ServerFarm, AutomationHub, CloudCluster, NetworkMatrix, NeuralCore, TechNexus."
+user_problem_statement: "Premium 3D IT office experience - person walks through real modern office with high-quality 3D objects (not cheap graphics), content appears via projection-screen activation animation when person reaches each IT zone. Light theme, professional office environment with Environment HDRI lighting."
 
 frontend:
   - task: "Replace Rocket with Walking Tech Character"
