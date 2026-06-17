@@ -1,16 +1,16 @@
 'use client'
 import { motion, AnimatePresence, useInView } from 'framer-motion'
 import { useRef } from 'react'
-import { Terminal, Zap, Cloud, Network, Brain, Rocket, ChevronRight } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 
 /* ================================================================
-   CINEMATIC ZONE PROJECTION
-   — NO CARDS. NO PANELS.
-   — Person reaches zone → WHOLE SCREEN becomes a cinematic projection
-   — Letterbox bars close (cinema effect)
-   — Content ZOOMS IN from the direction of the zone's projection screen
-   — BIG bold typography fills the screen
-   — Feature pills, body text, then fades as you scroll past
+   CINEMATIC ZONE PROJECTION  v3
+   
+   ✅  3D OFFICE ALWAYS VISIBLE — no black overlay
+   ✅  Content ZOOMS IN from the zone's screen direction
+   ✅  Person still visible walking in the 3D background
+   ✅  Radial gradient: dark center (readable text) + transparent edges
+   ✅  When scroll: content zooms BACK out → office returns fully
    ================================================================ */
 function CinematicReveal({ zoneId, chapter, label, color, originX = 50, headingTop, headingBottom, body, items, cta }) {
   return (
@@ -19,111 +19,118 @@ function CinematicReveal({ zoneId, chapter, label, color, originX = 50, headingT
       className="fixed inset-0 z-[35] flex items-center justify-center overflow-hidden pointer-events-none"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      exit={{ opacity: 0, transition: { duration: 0.4 } }}
-      transition={{ duration: 0.35 }}
+      exit={{ opacity: 0, transition: { duration: 0.45 } }}
+      transition={{ duration: 0.4 }}
     >
-      {/* ── DARK CINEMATIC BACKDROP ── */}
+      {/* ── RADIAL GRADIENT: dark center → transparent edges
+           The 3D office is VISIBLE at top, bottom, and sides!
+           Only the CENTER where text lives is darkened.
+      ── */}
       <motion.div
         className="absolute inset-0"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        transition={{ duration: 0.35 }}
-        style={{ background: 'rgba(1, 3, 14, 0.91)' }}
-      />
-
-      {/* ── LETTERBOX BARS — cinema feel ── */}
-      <motion.div
-        className="absolute top-0 inset-x-0 bg-black z-10"
-        initial={{ height: '50%' }}
-        animate={{ height: '7%' }}
-        exit={{ height: '50%' }}
-        transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-      />
-      <motion.div
-        className="absolute bottom-0 inset-x-0 bg-black z-10"
-        initial={{ height: '50%' }}
-        animate={{ height: '7%' }}
-        exit={{ height: '50%' }}
-        transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-      />
-
-      {/* ── ZONE COLOR GLOW — radiates FROM the zone's screen position ── */}
-      <motion.div
-        className="absolute inset-0"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.65, delay: 0.15 }}
+        transition={{ duration: 0.45 }}
         style={{
-          background: `radial-gradient(ellipse at ${originX}% 52%, ${color}38 0%, ${color}0c 38%, transparent 68%)`,
+          background: `radial-gradient(
+            ellipse 90% 80% at 50% 52%,
+            rgba(1, 4, 22, 0.95) 0%,
+            rgba(1, 4, 22, 0.93) 30%,
+            rgba(1, 4, 22, 0.75) 55%,
+            rgba(1, 4, 22, 0.30) 75%,
+            transparent 92%
+          )`,
         }}
       />
 
-      {/* ── SCAN LINE sweeps once top→bottom ── */}
+      {/* ── Zone color aura — radiates FROM the zone screen's position ── */}
       <motion.div
-        className="absolute inset-x-0 pointer-events-none z-20"
-        style={{ height: '2px', background: `linear-gradient(90deg, transparent 0%, ${color}90 30%, ${color} 50%, ${color}90 70%, transparent 100%)` }}
-        initial={{ top: '7%', opacity: 0.9 }}
-        animate={{ top: '93%', opacity: 0 }}
-        transition={{ duration: 1.1, ease: 'linear', delay: 0.18 }}
+        className="absolute inset-0 pointer-events-none"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.6, delay: 0.1 }}
+        style={{
+          background: `radial-gradient(
+            ellipse 70% 65% at ${originX}% 52%,
+            ${color}22 0%,
+            ${color}08 50%,
+            transparent 80%
+          )`,
+        }}
       />
 
-      {/* ── MAIN CONTENT — zooms in from zone's screen direction ── */}
+      {/* ── Horizontal scan line sweeps once (projector activating) ── */}
       <motion.div
-        className="relative z-[5] text-center px-6 md:px-10 max-w-6xl w-full"
-        initial={{ scale: 0.42, opacity: 0, filter: 'blur(22px)' }}
+        className="absolute inset-x-0 pointer-events-none z-20"
+        style={{
+          height: '2px',
+          background: `linear-gradient(90deg, transparent 0%, ${color}80 25%, ${color} 50%, ${color}80 75%, transparent 100%)`,
+        }}
+        initial={{ top: '15%', opacity: 1 }}
+        animate={{ top: '85%', opacity: 0 }}
+        transition={{ duration: 1.0, ease: 'easeIn', delay: 0.15 }}
+      />
+
+      {/* ── MAIN CONTENT — zooms IN from the zone's screen position ── */}
+      <motion.div
+        className="relative z-10 text-center w-full px-6 md:px-10"
+        style={{ maxWidth: '900px', transformOrigin: `${originX}% 52%` }}
+        initial={{ scale: 0.38, opacity: 0, filter: 'blur(24px)' }}
         animate={{ scale: 1, opacity: 1, filter: 'blur(0px)' }}
-        exit={{ scale: 1.08, opacity: 0, filter: 'blur(8px)', transition: { duration: 0.35 } }}
-        style={{ transformOrigin: `${originX}% 50%` }}
-        transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1], delay: 0.08 }}
+        exit={{ scale: 1.1, opacity: 0, filter: 'blur(10px)', transition: { duration: 0.4 } }}
+        transition={{ duration: 0.72, ease: [0.16, 1, 0.3, 1], delay: 0.07 }}
       >
 
-        {/* Chapter identifier — expands letter-spacing on entry */}
-        <motion.div
+        {/* Chapter ID — letter-spacing expands on entry */}
+        <motion.p
+          className="font-mono uppercase mb-7"
+          style={{ color, fontSize: '10px', letterSpacing: '0.05em' }}
           initial={{ opacity: 0, letterSpacing: '0.05em' }}
-          animate={{ opacity: 1, letterSpacing: '0.52em' }}
+          animate={{ opacity: 1, letterSpacing: '0.55em' }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.65, delay: 0.3 }}
-          className="font-mono text-[10px] md:text-[11px] mb-8 uppercase"
-          style={{ color }}
+          transition={{ duration: 0.7, delay: 0.28 }}
         >
           — {chapter} / {label} —
-        </motion.div>
+        </motion.p>
 
-        {/* ── BIG HEADING ── the hero of the reveal */}
+        {/* ── THE BIG HEADING — hero of the projection ── */}
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 32 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -10 }}
-          transition={{ duration: 0.7, delay: 0.28, ease: [0.16, 1, 0.3, 1] }}
+          exit={{ opacity: 0, y: -12 }}
+          transition={{ duration: 0.72, delay: 0.26, ease: [0.16, 1, 0.3, 1] }}
         >
           <h2
-            className="font-display font-black uppercase tracking-tight leading-[1.0]"
-            style={{ fontSize: 'clamp(3.2rem, 10vw, 8.5rem)' }}
+            className="font-display font-black uppercase tracking-tight leading-[1.0] mb-0"
+            style={{ fontSize: 'clamp(3rem, 10.5vw, 9rem)' }}
           >
-            <span className="block" style={{ color: 'rgba(255,255,255,0.28)' }}>{headingTop}</span>
+            <span className="block" style={{ color: 'rgba(255,255,255,0.25)' }}>
+              {headingTop}
+            </span>
             <span className="block text-white">{headingBottom}</span>
           </h2>
         </motion.div>
 
-        {/* Zone color horizontal rule */}
+        {/* Color rule */}
         <motion.div
-          className="rounded-full mx-auto my-7"
+          className="rounded-full mx-auto mt-7 mb-6"
           style={{ height: '3px', background: `linear-gradient(90deg, transparent, ${color}, transparent)` }}
           initial={{ width: 0 }}
-          animate={{ width: 'min(280px, 60vw)' }}
+          animate={{ width: 'min(260px, 55vw)' }}
           exit={{ width: 0 }}
-          transition={{ duration: 0.55, delay: 0.52 }}
+          transition={{ duration: 0.5, delay: 0.5 }}
         />
 
-        {/* Body text */}
+        {/* Body */}
         <motion.p
-          initial={{ opacity: 0, y: 18 }}
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.55, delay: 0.5 }}
-          className="text-white/52 text-[0.88rem] md:text-[1.08rem] max-w-2xl mx-auto leading-relaxed mb-9"
+          transition={{ duration: 0.55, delay: 0.48 }}
+          className="text-white/52 leading-relaxed mx-auto mb-8"
+          style={{ fontSize: 'clamp(0.82rem, 1.4vw, 1.1rem)', maxWidth: '600px' }}
         >
           {body}
         </motion.p>
@@ -133,15 +140,19 @@ function CinematicReveal({ zoneId, chapter, label, color, originX = 50, headingT
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.5, delay: 0.68 }}
-          className="flex flex-wrap justify-center gap-2 mb-8"
+          transition={{ duration: 0.5, delay: 0.65 }}
+          className="flex flex-wrap justify-center gap-2 mb-7"
         >
           {items.map((item) => (
             <span
               key={item}
-              className="font-mono text-[9px] md:text-[10px] tracking-[0.2em] px-3.5 py-1.5 rounded-full uppercase"
+              className="font-mono uppercase"
               style={{
-                border: `1px solid ${color}38`,
+                fontSize: 'clamp(8px, 1vw, 10.5px)',
+                letterSpacing: '0.2em',
+                padding: '5px 14px',
+                borderRadius: '999px',
+                border: `1px solid ${color}35`,
                 color: `${color}cc`,
                 background: `${color}0c`,
               }}
@@ -151,13 +162,13 @@ function CinematicReveal({ zoneId, chapter, label, color, originX = 50, headingT
           ))}
         </motion.div>
 
-        {/* Optional CTA buttons */}
+        {/* Optional CTAs */}
         {cta && (
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.45, delay: 0.88 }}
+            transition={{ duration: 0.45, delay: 0.85 }}
             className="flex flex-wrap justify-center gap-3 pointer-events-auto"
           >
             {cta}
@@ -165,51 +176,48 @@ function CinematicReveal({ zoneId, chapter, label, color, originX = 50, headingT
         )}
       </motion.div>
 
-      {/* ── LENS VIGNETTE — makes it feel like a cinema lens ── */}
-      <div
-        className="absolute inset-0 pointer-events-none z-[6]"
-        style={{ background: 'radial-gradient(ellipse at center, transparent 52%, rgba(0,0,0,0.65) 100%)' }}
-      />
-
-      {/* ── SCROLL HINT ── */}
+      {/* ── Scroll hint ── */}
       <motion.div
-        className="absolute z-20 left-1/2 -translate-x-1/2 font-mono text-[9px] tracking-[0.42em] text-white/22 pointer-events-none"
-        style={{ bottom: '10%' }}
+        className="absolute left-1/2 -translate-x-1/2 font-mono text-white/22 pointer-events-none z-20"
+        style={{ bottom: '8%', fontSize: '9px', letterSpacing: '0.42em' }}
         initial={{ opacity: 0 }}
-        animate={{ opacity: [0, 0.85, 0.3] }}
-        transition={{ duration: 2.8, delay: 1.4, repeat: Infinity, repeatType: 'mirror' }}
+        animate={{ opacity: [0, 0.8, 0.25] }}
+        transition={{ duration: 3, delay: 1.3, repeat: Infinity, repeatType: 'mirror' }}
       >
         ↓ SCROLL TO CONTINUE
       </motion.div>
 
-      {/* ── THIN CORNER BRACKETS ── */}
-      <div className="absolute z-20 pointer-events-none" style={{ top: '8.5%', left: '3%', width: 22, height: 22, borderTop: `1.5px solid ${color}60`, borderLeft: `1.5px solid ${color}60` }} />
-      <div className="absolute z-20 pointer-events-none" style={{ top: '8.5%', right: '3%', width: 22, height: 22, borderTop: `1.5px solid ${color}60`, borderRight: `1.5px solid ${color}60` }} />
-      <div className="absolute z-20 pointer-events-none" style={{ bottom: '8.5%', left: '3%', width: 22, height: 22, borderBottom: `1.5px solid ${color}60`, borderLeft: `1.5px solid ${color}60` }} />
-      <div className="absolute z-20 pointer-events-none" style={{ bottom: '8.5%', right: '3%', width: 22, height: 22, borderBottom: `1.5px solid ${color}60`, borderRight: `1.5px solid ${color}60` }} />
+      {/* ── Thin corner brackets (HUD-style frame) ── */}
+      {[
+        { top: '12%', left: '3%', bt: 'borderTop', bl: 'borderLeft' },
+        { top: '12%', right: '3%', bt: 'borderTop', bl: 'borderRight' },
+        { bottom: '12%', left: '3%', bt: 'borderBottom', bl: 'borderLeft' },
+        { bottom: '12%', right: '3%', bt: 'borderBottom', bl: 'borderRight' },
+      ].map((corner, i) => (
+        <motion.div
+          key={i}
+          className="absolute pointer-events-none z-20"
+          style={{
+            ...corner,
+            width: 20, height: 20,
+            [corner.bt]: `1.5px solid ${color}55`,
+            [corner.bl]: `1.5px solid ${color}55`,
+          }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.3, delay: 0.5 + i * 0.04 }}
+        />
+      ))}
     </motion.div>
   )
 }
 
 /* ================================================================
-   SECTION WRAPPER
-   — Just a scroll spacer + IntersectionObserver trigger
-   — When section is centered in viewport → cinematic reveal fires
-   ================================================================ */
-function ZoneSection({ id, children }) {
-  return (
-    <section id={id} className="relative min-h-[100svh]">
-      {children}
-    </section>
-  )
-}
-
-/* ================================================================
-   EXPORTED SECTIONS — scroll spacers + cinematic overlays
+   SECTIONS — just scroll spacers + zone activation trigger
    ================================================================ */
 export function BuildSection() {
   const ref    = useRef(null)
-  // Triggers when section is in the middle 40% of viewport
   const inView = useInView(ref, { margin: '-30% 0px -30% 0px', once: false })
   return (
     <section ref={ref} id="build" className="relative min-h-[100svh]">
@@ -217,8 +225,7 @@ export function BuildSection() {
         {inView && (
           <CinematicReveal
             zoneId="build"
-            chapter="NODE 01" label="BUILD" color="#3b82f6"
-            originX={78}
+            chapter="NODE 01" label="BUILD" color="#3b82f6" originX={78}
             headingTop="First we"
             headingBottom="Build the foundation."
             body="Solid digital infrastructure — websites, portals, SaaS platforms — your entire business stack will stand on."
@@ -239,11 +246,10 @@ export function AutomateSection() {
         {inView && (
           <CinematicReveal
             zoneId="automate"
-            chapter="NODE 02" label="AUTOMATE" color="#f59e0b"
-            originX={22}
+            chapter="NODE 02" label="AUTOMATE" color="#f59e0b" originX={22}
             headingTop="Then we"
             headingBottom="Automate the flows."
-            body="Intelligent automation eliminates manual tasks, connects your systems, and lets digital workers run the repetitive work."
+            body="Intelligent automation eliminates manual tasks, connects your systems, and lets digital workers handle the repetitive work."
             items={['AI AGENTS', 'VOICE AI WORKERS', 'WORKFLOW AUTOMATION', 'KNOWLEDGE ASSISTANTS', 'DIGITAL EMPLOYEES']}
           />
         )}
@@ -261,8 +267,7 @@ export function ScaleSection() {
         {inView && (
           <CinematicReveal
             zoneId="scale"
-            chapter="NODE 03" label="SCALE" color="#60a5fa"
-            originX={78}
+            chapter="NODE 03" label="SCALE" color="#60a5fa" originX={78}
             headingTop="Then we"
             headingBottom="Scale without limits."
             body="Resilient cloud infrastructure that scales capacity and operations without proportionally scaling complexity or overhead."
@@ -283,11 +288,10 @@ export function SystemsSection() {
         {inView && (
           <CinematicReveal
             zoneId="systems"
-            chapter="NODE 04" label="SYSTEMS" color="#14b8a6"
-            originX={22}
+            chapter="NODE 04" label="SYSTEMS" color="#14b8a6" originX={22}
             headingTop="Every business runs on"
             headingBottom="Five core systems."
-            body="Like a Network Operations Center monitoring live infrastructure — five interconnected systems working in sync drive accelerated growth."
+            body="Five interconnected business systems — when properly connected, growth accelerates. When siloed, friction multiplies."
             items={['CUSTOMER GROWTH', 'CUSTOMER EXPERIENCE', 'BUSINESS OPERATIONS', 'WORKFORCE PRODUCTIVITY', 'OPERATIONAL INTELLIGENCE']}
           />
         )}
@@ -305,11 +309,10 @@ export function IntelligenceSection() {
         {inView && (
           <CinematicReveal
             zoneId="intelligence"
-            chapter="NODE 05" label="INTELLIGENCE" color="#22d3ee"
-            originX={75}
+            chapter="NODE 05" label="INTELLIGENCE" color="#22d3ee" originX={75}
             headingTop="You can't improve"
             headingBottom="What you can't see."
-            body="Real-time dashboards, operational analytics, and AI-powered insights transform raw data into clear, confident decisions."
+            body="Real-time dashboards, operational analytics, and AI-powered insights transform raw data into confident, clear decisions."
             items={['EXECUTIVE DASHBOARDS', 'OPERATIONAL ANALYTICS', 'AI-POWERED INSIGHTS', 'MULTI-LOCATION VISIBILITY', 'DECISION SUPPORT']}
           />
         )}
@@ -327,23 +330,22 @@ export function FutureSection() {
         {inView && (
           <CinematicReveal
             zoneId="future"
-            chapter="DESTINATION" label="FUTURE" color="#fbbf24"
-            originX={50}
+            chapter="DESTINATION" label="FUTURE" color="#fbbf24" originX={50}
             headingTop="The future belongs to"
             headingBottom="Smarter businesses."
-            body="Every intelligent system converges here. The question isn't whether AI will reshape your industry — it's whether you'll lead the change."
+            body="The question isn't whether AI will reshape your industry — it's whether you'll architect the change or scramble to react."
             items={['DIGITAL TRANSFORMATION', 'AI-FIRST OPERATIONS', 'INTELLIGENT AUTOMATION', 'DATA-DRIVEN GROWTH']}
             cta={
               <>
                 <a href="#contact"
-                  className="inline-flex items-center gap-2.5 px-6 py-3 rounded-lg font-mono text-[10px] tracking-[0.28em] text-amber-900 font-semibold transition hover:opacity-90"
-                  style={{ background: '#fbbf24' }}
+                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg font-mono text-[10px] tracking-[0.25em] font-semibold transition hover:opacity-90"
+                  style={{ background: '#fbbf24', color: '#431a00' }}
                 >
                   <ChevronRight className="w-3 h-3" />
                   GET AI ASSESSMENT
                 </a>
                 <a href="#contact"
-                  className="inline-flex items-center gap-2.5 px-6 py-3 rounded-lg font-mono text-[10px] tracking-[0.28em] text-white/80 transition hover:text-white"
+                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg font-mono text-[10px] tracking-[0.25em] text-white/75 transition hover:text-white"
                   style={{ border: '1px solid rgba(251,191,36,0.35)' }}
                 >
                   <ChevronRight className="w-3 h-3 text-amber-400" />
@@ -366,14 +368,18 @@ export function HudFooter() {
           <div className="font-display font-bold tracking-[0.3em] text-sm text-slate-900">
             IPANGRAM<span className="text-sky-500">.</span>AI
           </div>
-          <div className="mt-1.5 font-mono text-[10px] text-slate-400 tracking-widest">INTELLIGENT BUSINESS SYSTEMS · NEW ZEALAND</div>
+          <div className="mt-1.5 font-mono text-[10px] text-slate-400 tracking-widest">
+            INTELLIGENT BUSINESS SYSTEMS · NEW ZEALAND
+          </div>
         </div>
         <div className="flex gap-8 font-mono text-[10px] text-slate-400 tracking-widest">
           <a href="#" className="hover:text-slate-800 transition-colors">PRIVACY</a>
           <a href="#" className="hover:text-slate-800 transition-colors">TERMS</a>
           <a href="#" className="hover:text-slate-800 transition-colors">COOKIES</a>
         </div>
-        <div className="font-mono text-[10px] text-slate-300 tracking-widest">© {new Date().getFullYear()} IPANGRAM</div>
+        <div className="font-mono text-[10px] text-slate-300 tracking-widest">
+          © {new Date().getFullYear()} IPANGRAM
+        </div>
       </div>
     </footer>
   )
